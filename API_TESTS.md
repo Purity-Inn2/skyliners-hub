@@ -37,7 +37,15 @@ curl -X GET http://localhost:5000/api/auth/me \
 
 ---
 
-## 4. Create Player
+## 4. Get All Players (REQUIRES AUTH)
+```bash
+curl -X GET http://localhost:5000/api/players \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+---
+
+## 5. Create Player (REQUIRES AUTH + ADMIN)
 ```bash
 curl -X POST http://localhost:5000/api/players \
   -H "Content-Type: application/json" \
@@ -47,14 +55,15 @@ curl -X POST http://localhost:5000/api/players \
 
 ---
 
-## 5. Get All Players
+## 6. Get All Matches (REQUIRES AUTH)
 ```bash
-curl -X GET http://localhost:5000/api/players
+curl -X GET http://localhost:5000/api/matches \
+  -H "Authorization: Bearer YOUR_TOKEN"
 ```
 
 ---
 
-## 6. Create Match
+## 7. Create Match (REQUIRES AUTH + ADMIN)
 ```bash
 curl -X POST http://localhost:5000/api/matches \
   -H "Content-Type: application/json" \
@@ -64,14 +73,15 @@ curl -X POST http://localhost:5000/api/matches \
 
 ---
 
-## 7. Get All Matches
+## 8. Get Announcements (REQUIRES AUTH)
 ```bash
-curl -X GET http://localhost:5000/api/matches
+curl -X GET http://localhost:5000/api/announcements \
+  -H "Authorization: Bearer YOUR_TOKEN"
 ```
 
 ---
 
-## 8. Create Announcement
+## 9. Create Announcement (REQUIRES AUTH + ADMIN)
 ```bash
 curl -X POST http://localhost:5000/api/announcements \
   -H "Content-Type: application/json" \
@@ -81,21 +91,23 @@ curl -X POST http://localhost:5000/api/announcements \
 
 ---
 
-## 9. Get Announcements
+## 10. Get Gallery Photos (REQUIRES AUTH)
 ```bash
-curl -X GET http://localhost:5000/api/announcements
+curl -X GET http://localhost:5000/api/gallery \
+  -H "Authorization: Bearer YOUR_TOKEN"
 ```
 
 ---
 
-## 10. Get Gallery Photos
+## 11. Get Hall of Fame (REQUIRES AUTH)
 ```bash
-curl -X GET http://localhost:5000/api/gallery
+curl -X GET http://localhost:5000/api/hof \
+  -H "Authorization: Bearer YOUR_TOKEN"
 ```
 
 ---
 
-## 11. Upload Photo (need real image file)
+## 12. Upload Photo (REQUIRES AUTH + ADMIN+MEMBER)
 ```bash
 curl -X POST http://localhost:5000/api/upload \
   -H "Authorization: Bearer YOUR_TOKEN" \
@@ -104,10 +116,19 @@ curl -X POST http://localhost:5000/api/upload \
 
 ---
 
-## 12. Get All Users (Admin only)
+## 13. Get All Users (Admin only)
 ```bash
 curl -X GET http://localhost:5000/api/auth/users \
   -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+---
+
+## 14. Test without token (should return 401)
+```bash
+curl -X GET http://localhost:5000/api/players
+curl -X GET http://localhost:5000/api/matches
+curl -X GET http://localhost:5000/api/announcements
 ```
 
 ---
@@ -120,17 +141,31 @@ export TOKEN="paste_your_token_here"
 
 Then run all tests:
 ```bash
-# Register
-curl -s -X POST http://localhost:5000/api/auth/register -H "Content-Type: application/json" -d '{"name":"Test","email":"test@test.com","password":"test123"}' | grep -o '"token":"[^"]*' | cut -d'"' -f4
-
 # Use that token
-curl -X GET http://localhost:5000/api/auth/me -H "Authorization: Bearer $TOKEN"
+curl -X GET http://localhost:5000/api/players -H "Authorization: Bearer $TOKEN"
 ```
 
 ---
+
+## Security Notes
+- **All GET endpoints now require authentication** (previously public)
+- Rate limiting: 100 requests per 15 minutes per IP
+- NoSQL injection protection enabled
+- Parameter pollution protection enabled
+- CORS restricted to allowed origins
+- Helmet security headers with CSP
+- HTTPS enforced in production
+- Input validation on all endpoints
+- Maximum request body size: 10kb
+- Password hashing via bcrypt
+- JWT tokens for session management
+
+## Environment Variables
+Required: `MONGO_URI`, `JWT_SECRET`, `CLOUDINARY_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
 
 ## Notes
 - First registered user gets **admin** role automatically
 - Replace `YOUR_TOKEN` with actual token from login/register response
 - Server must be running on port 5000
 - All protected routes need `Authorization: Bearer TOKEN` header
+- Admin-only routes require user with `role: "admin"`

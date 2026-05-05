@@ -4,7 +4,7 @@ const { protect } = require("../middleware/authMiddleware");
 const { requireRole } = require("../middleware/roleMiddleware");
 const { uploadHof, cloudinary } = require("../config/cloudinary");
 
-router.get("/", async (req, res) => {
+router.get("/", protect, async (req, res) => {
   const hof = await HallOfFame.find().sort({ createdAt: -1 });
   res.json(hof);
 });

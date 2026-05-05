@@ -9,8 +9,8 @@ const {
 const { protect } = require("../middleware/authMiddleware");
 const { requireRole } = require("../middleware/roleMiddleware");
 
-router.get("/", getMatches);
-router.get("/:id", getMatch);
+router.get("/", protect, getMatches);
+router.get("/:id", protect, getMatch);
 router.post("/", protect, requireRole("admin"), createMatch);
 router.put("/:id", protect, requireRole("admin"), updateMatch);
 router.delete("/:id", protect, requireRole("admin"), deleteMatch);

@@ -3,6 +3,16 @@ const User = require("../models/User");
 const { cloudinary } = require("../config/cloudinary");
 const { notifyMembers } = require("../services/notificationService");
 
+const safeUser = (user) => ({
+  _id: user._id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+  profilePhoto: user.profilePhoto,
+  createdAt: user.createdAt,
+  updatedAt: user.updatedAt,
+});
+
 const getTokenExpiry = () => {
   const rawValue = process.env.JWT_EXPIRES_IN;
 
@@ -34,6 +44,12 @@ const generateToken = (id) => {
 const register = async (req, res) => {
   try {
     const { name, email, password } = req.body;
+    if (!name || !email || !password) {
+      return res.status(400).json({ message: "Name, email, and password are required" });
+    }
+    if (String(password).length < 8) {
+      return res.status(400).json({ message: "Password must be at least 8 characters" });
+    }
     if (await User.findOne({ email }))
       return res.status(400).json({ message: "Email already registered" });
     const userCount = await User.countDocuments();
@@ -46,34 +62,29 @@ const register = async (req, res) => {
       html: `<p><strong>${user.name}</strong> just joined Skyliners Hub as a <strong>${user.role}</strong>.</p>`,
     });
 
-    res.status(201).json({
-      _id: user._id, name: user.name, email: user.email,
-      role: user.role, profilePhoto: user.profilePhoto,
-      token: generateToken(user._id),
-    });
+    res.status(201).json({ ...safeUser(user), token: generateToken(user._id) });
   } catch (err) { res.status(500).json({ message: err.message }); }
 };
 
 const login = async (req, res) => {
   try {
     const { email, password } = req.body;
+    if (!email || !password) {
+      return res.status(400).json({ message: "Email and password are required" });
+    }
     const user = await User.findOne({ email }).select("+password");
     if (!user || !(await user.comparePassword(password)))
       return res.status(401).json({ message: "Invalid email or password" });
-    res.json({
-      _id: user._id, name: user.name, email: user.email,
-      role: user.role, profilePhoto: user.profilePhoto,
-      token: generateToken(user._id),
-    });
+    res.json({ ...safeUser(user), token: generateToken(user._id) });
   } catch (err) { res.status(500).json({ message: err.message }); }
 };
 
-const getMe = async (req, res) => res.json(req.user);
+const getMe = async (req, res) => res.json(safeUser(req.user));
 
 const getUsers = async (req, res) => {
   try {
     const users = await User.find().select("-password").sort({ createdAt: -1 });
-    res.json(users);
+    res.json(users.map(safeUser));
   } catch (err) { res.status(500).json({ message: err.message }); }
 };
 
@@ -84,7 +95,7 @@ const updateUserRole = async (req, res) => {
       return res.status(400).json({ message: "Invalid role" });
     const user = await User.findByIdAndUpdate(req.params.id, { role }, { new: true }).select("-password");
     if (!user) return res.status(404).json({ message: "User not found" });
-    res.json({ message: `Role updated to ${role}`, user });
+    res.json({ message: `Role updated to ${role}`, user: safeUser(user) });
   } catch (err) { res.status(500).json({ message: err.message }); }
 };
 
@@ -119,14 +130,7 @@ const updateProfile = async (req, res) => {
 
     await user.save();
 
-    res.json({
-      _id: user._id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      profilePhoto: user.profilePhoto,
-      token: generateToken(user._id),
-    });
+    res.json({ ...safeUser(user), token: generateToken(user._id) });
   } catch (err) { res.status(500).json({ message: err.message }); }
 };
 
